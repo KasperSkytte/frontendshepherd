@@ -8,8 +8,8 @@ already gets (user.slice/user-UID.slice):
    user, a memory cap for all users together, a CPU ceiling per user.
    The kernel enforces these; they hold even if this daemon is not running.
 
-2. A CPU budget per user, run by this daemon. Using up to `min_cpus` is
-   always free. Any higher usage is charged to the user's budget of
+2. A CPU budget per user, run by this daemon. Keeping up to `min_cpus`
+   busy is always free. Any higher usage is charged to the user's budget of
    `budget_cpu_hours`. When it is used up the user is throttled to `min_cpus`
    until the whole budget is available again, which takes `refill_hours`.
    The budget only recovers while usage is below `min_cpus`, so a job that
@@ -68,8 +68,8 @@ To prevent impacting the responsiveness of the login nodes, please submit
 long and heavy work as batch jobs, so that it runs on the dedicated compute
 nodes.
 
-The limit is lifted automatically once your processes have used less than
-{min_cpus} CPUs for a total of {refill_hours} hours. Run `frontendshepherd status` on the
+The limit is lifted automatically once your processes have kept fewer than
+{min_cpus} CPUs busy for a total of {refill_hours} hours. Run `frontendshepherd status` on the
 login node to check the status.
 
 Your busiest processes right now:
@@ -1187,7 +1187,7 @@ def status(s, user=None, show_all=False):
         if st["cores"] < s.min_cpus * 0.95:
             when = "in about %d min" % ((s.capacity - level) / s.refill / 60)
         else:
-            when = "which does NOT happen while you use %.3g CPUs or more" % s.min_cpus
+            when = "which does NOT happen while you keep %.3g CPUs or more busy" % s.min_cpus
         state = ("THROTTLED to %.3g CPU(s) until your whole CPU budget is available again, %s"
                  % (s.min_cpus, when))
     elif st["cores"] > s.min_cpus * 1.05:
@@ -1198,7 +1198,7 @@ def status(s, user=None, show_all=False):
     mem = memory_gb(s, uid)
     rows = [
         ("State", state),
-        ("CPU in use", "%.1f CPUs (up to %.3g allowed, %.3g are free of charge)"
+        ("CPUs busy", "%.1f (up to %.3g allowed, %.3g are free of charge)"
          % (st["cores"], s.burst, s.min_cpus)),
         ("CPU budget", "%d%% used (%.1f of %.3g CPU-hours)"
          % (100 * (s.capacity - level) / s.capacity, (s.capacity - level) / 3600, hours)),
